@@ -73,6 +73,15 @@ class Variables
     public static function tidy(string $text, string $separator): string
     {
         $text = (string) preg_replace('/\s+/u', ' ', $text);
+
+        if ('' !== $separator) {
+            // A dash typed before %%sep%% ("Body parts - %%page%% %%sep%%"),
+            // or two %%sep%% with an empty %%page%% between: one separator,
+            // as Yoast printed it.
+            $dash = '(?:[-–—|]|' . preg_quote($separator, '/') . ')';
+            $text = (string) preg_replace('/ ' . $dash . '(?: ' . $dash . ')+ /u', ' ' . $separator . ' ', $text);
+        }
+
         $edge = '[\s' . ('' === $separator ? '' : preg_quote($separator, '/')) . ']+';
 
         return (string) preg_replace('/^' . $edge . '|' . $edge . '$/u', '', $text);
