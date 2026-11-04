@@ -150,6 +150,7 @@ class SeoMeta
     {
         add_action('wp_head', [self::class, 'renderHead'], 1);
         add_filter('pre_get_document_title', [self::class, 'filterTitle'], 20);
+        add_filter('document_title_parts', [self::class, 'frontPageTitleParts'], 20);
         add_filter('wp_robots', [self::class, 'filterRobots'], 20);
         add_action('wp', [self::class, 'allowSearchResults']);
     }
@@ -622,6 +623,38 @@ class SeoMeta
         $stored = self::getMetaTitle($postId);
 
         return '' !== $stored ? $stored : $title;
+    }
+
+    /**
+     * Titles a static front page like any other page: its own title, then the
+     * site name.
+     *
+     * WordPress gives a front page the site name and the tagline instead,
+     * which is a different title from the one Yoast gave the same page, and
+     * one that has to be translated as a setting rather than coming with the
+     * page's own translation. A title stored for the page still wins: that
+     * short-circuits in filterTitle() before WordPress gets here.
+     *
+     * @param array $parts `title`, `page`, `tagline`, `site`.
+     * @return array
+     */
+    public static function frontPageTitleParts($parts)
+    {
+        if (!self::shouldOutput() || !is_front_page() || 'page' !== get_option('show_on_front')) {
+            return $parts;
+        }
+
+        $postId = get_queried_object_id();
+
+        if (!$postId) {
+            return $parts;
+        }
+
+        $parts['title'] = get_the_title($postId);
+        $parts['site'] = get_bloginfo('name', 'display');
+        unset($parts['tagline']);
+
+        return $parts;
     }
 
     /**

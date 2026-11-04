@@ -40,6 +40,7 @@ setting the assistant by the instructions, but only kind of.
 - **A new site starts with sensible defaults**: pages, posts and categories indexed; media pages, tag archives, author archives and search results hidden.
 - **An existing site keeps what it saved.** The upgrade ticks only the new search box, which is what WordPress was already doing. Hiding tags or authors on a site that has them listed is left to whoever runs it.
 - **The sitemap can go by another name.** A Sitemap section on the Indexing page sets the index's file name, `wp-sitemap.xml` by default. Coming from Yoast, `sitemap_index.xml` keeps the address search engines already have; its sections are then `sitemap-posts-post-1.xml` and so on, robots.txt names the new address, and the old names redirect to the new ones.
+- **A static front page is titled like any other page**: its own title, then the site name, rather than WordPress' site name and tagline. The same title Yoast gave it, translated along with the page.
 - Fixed: the sitemap index listed sections with nothing in them — post formats on a site that never used one — and each answered 404, which search consoles report as a broken sitemap.
 - Fixed: hiding author archives never took them out of the sitemap. Core decides which sitemap sections exist on `init`, before YoLSA's filters were attached; they are attached on `plugins_loaded` now.
 
