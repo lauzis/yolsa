@@ -30,6 +30,12 @@
                     "type": "checkbox",
                     "title": "Hide date archives",
                     "help_text": "The pages listing everything published in a month or a year. They rarely answer a question anybody typed."
+                },
+                {
+                    "id": "noindex_search",
+                    "type": "checkbox",
+                    "title": "Hide search results",
+                    "help_text": "The page a search on this site leads to. Any word typed makes a new one, so a search engine that indexes them finds an endless supply of thin pages. WordPress hides them on its own; untick only to let them in."
                 }
             ]
         }

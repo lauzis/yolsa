@@ -34,6 +34,12 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.17.0
+
+- **Search results have a setting.** "Hide search results" on the Indexing page. WordPress already keeps them out of search engines on its own; the box says so where it can be seen, and unticking it is the one way to let them in.
+- **A new site starts with sensible defaults**: pages, posts and categories indexed; media pages, tag archives, author archives and search results hidden.
+- **An existing site keeps what it saved.** The upgrade ticks only the new search box, which is what WordPress was already doing. Hiding tags or authors on a site that has them listed is left to whoever runs it.
+
 ## Version 1.16.0
 
 - **Media pages are a setting rather than a rule in code.** Attachment pages were excluded from the list of choices and from the sitemap by two lines nobody could see — which made the one post type most sites want hidden the one with no visible setting. They are on the Indexing page now, ticked.

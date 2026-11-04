@@ -151,6 +151,21 @@ class SeoMeta
         add_action('wp_head', [self::class, 'renderHead'], 1);
         add_filter('pre_get_document_title', [self::class, 'filterTitle'], 20);
         add_filter('wp_robots', [self::class, 'filterRobots'], 20);
+        add_action('wp', [self::class, 'allowSearchResults']);
+    }
+
+    /**
+     * Lets search results into search engines, when the setting says so.
+     *
+     * WordPress hides them itself, with its own `wp_robots` callback, so
+     * unticking "Hide search results" has to take that callback away rather
+     * than merely not adding ours. On `wp`, when the query is known.
+     */
+    public static function allowSearchResults(): void
+    {
+        if (is_search() && self::shouldOutput() && !self::isNoIndexSearch()) {
+            remove_filter('wp_robots', 'wp_robots_noindex_search');
+        }
     }
 
     /**
@@ -382,6 +397,16 @@ class SeoMeta
     }
 
     /**
+     * Whether the site's own search results were told to stay out of search engines.
+     *
+     * @return bool
+     */
+    public static function isNoIndexSearch(): bool
+    {
+        return (bool) Indexing::get('noindex_search', false);
+    }
+
+    /**
      * Whether a whole post type was told to stay out of search results.
      *
      * @param string $postType
@@ -480,6 +505,10 @@ class SeoMeta
             }
         } elseif (is_date()) {
             if (!self::isNoIndexDateArchives()) {
+                return $robots;
+            }
+        } elseif (is_search()) {
+            if (!self::isNoIndexSearch()) {
                 return $robots;
             }
         } else {
