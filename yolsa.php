@@ -76,6 +76,10 @@ if (is_admin()) {
 add_action('plugins_loaded', function () {
     $init = new \SeoAudit\Init();
     add_action('init', [$init, 'init']);
+    // Not from Init::init: core builds its sitemaps on `init` at the same
+    // priority, before that runs, so the filters deciding which sections exist
+    // (the author one, whether sitemaps are on at all) would come too late.
+    \SeoAudit\Sitemap::init();
     add_filter(
         'plugin_action_links_' . plugin_basename(__FILE__),
         ['\SeoAudit\Init', 'add_settings_link_to_plugin_list']

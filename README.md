@@ -39,6 +39,7 @@ setting the assistant by the instructions, but only kind of.
 - **Search results have a setting.** "Hide search results" on the Indexing page. WordPress already keeps them out of search engines on its own; the box says so where it can be seen, and unticking it is the one way to let them in.
 - **A new site starts with sensible defaults**: pages, posts and categories indexed; media pages, tag archives, author archives and search results hidden.
 - **An existing site keeps what it saved.** The upgrade ticks only the new search box, which is what WordPress was already doing. Hiding tags or authors on a site that has them listed is left to whoever runs it.
+- Fixed: hiding author archives never took them out of the sitemap. Core decides which sitemap sections exist on `init`, before YoLSA's filters were attached; they are attached on `plugins_loaded` now.
 
 ## Version 1.16.0
 
