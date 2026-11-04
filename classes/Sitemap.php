@@ -77,7 +77,7 @@ class Sitemap
         add_action('init', [self::class, 'addRewrites'], 11);
         add_filter('wp_sitemaps_index_entry', [self::class, 'renameEntry'], 20);
         add_filter('robots_txt', [self::class, 'renameInRobots'], 1);
-        add_action('template_redirect', [self::class, 'redirectOldIndex'], 0);
+        add_filter('redirect_canonical', [self::class, 'renameRedirect'], 20);
     }
 
     /**
@@ -136,6 +136,17 @@ class Sitemap
     }
 
     /**
+     * A core sitemap URL under the new names: wp-sitemap.xml becomes the
+     * index name, wp-sitemap-posts-post-1.xml the prefix's section.
+     */
+    private static function renameUrl(string $url): string
+    {
+        $url = preg_replace('#/' . preg_quote(self::DEFAULT_INDEX, '#') . '$#', '/' . self::indexName(), $url);
+
+        return preg_replace('#/wp-sitemap-([^/]+\.xml)$#', '/' . self::sectionPrefix() . '-$1', $url);
+    }
+
+    /**
      * Links each section in the index under its new name.
      *
      * @param array $entry `loc` and maybe `lastmod`.
@@ -144,10 +155,28 @@ class Sitemap
     public static function renameEntry($entry)
     {
         if (self::isRenamed() && !empty($entry['loc'])) {
-            $entry['loc'] = preg_replace('#/wp-sitemap-([^/]+\.xml)$#', '/' . self::sectionPrefix() . '-$1', (string) $entry['loc']);
+            $entry['loc'] = self::renameUrl((string) $entry['loc']);
         }
 
         return $entry;
+    }
+
+    /**
+     * Core's canonical redirect sends every sitemap request to the address
+     * core would have given it — the new names included, back to the old.
+     * Renamed, the new names stay put and the old ones are sent on to them,
+     * which is also how anything still holding wp-sitemap.xml finds the index.
+     *
+     * @param string|false $redirect
+     * @return string|false
+     */
+    public static function renameRedirect($redirect)
+    {
+        if (!$redirect || !self::isRenamed() || !get_query_var('sitemap')) {
+            return $redirect;
+        }
+
+        return self::renameUrl((string) $redirect);
     }
 
     /**
@@ -163,26 +192,6 @@ class Sitemap
         }
 
         return str_replace(home_url('/' . self::DEFAULT_INDEX), home_url('/' . self::indexName()), (string) $output);
-    }
-
-    /**
-     * Sends the old index address on to the new one, for whatever still has
-     * it — a search console, another site's link. The sections under their old
-     * names keep answering: only the index is ever submitted anywhere.
-     */
-    public static function redirectOldIndex(): void
-    {
-        if (!self::isRenamed() || 'index' !== get_query_var('sitemap')) {
-            return;
-        }
-
-        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-
-        if (self::DEFAULT_INDEX === basename($path)) {
-            // home_url() carries the language prefix of the current request.
-            wp_safe_redirect(home_url('/' . self::indexName()), 301);
-            exit;
-        }
     }
 
     /** Books the daily rebuild if it is not booked already. */

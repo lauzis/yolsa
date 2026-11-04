@@ -53,7 +53,7 @@
                         "placeholder": "wp-sitemap.xml",
                         "pattern": "[A-Za-z0-9][A-Za-z0-9_\\-]*\\.xml"
                     },
-                    "help_text": "The file name of the sitemap index, at the site root and under each language's address. Coming from Yoast, sitemap_index.xml keeps the address search engines already have. The sections are named after it: sitemap_index.xml lists sitemap-posts-post-1.xml and so on. The old address redirects to the new one."
+                    "help_text": "The file name of the sitemap index, at the site root and under each language's address. Coming from Yoast, sitemap_index.xml keeps the address search engines already have. The sections are named after it: sitemap_index.xml lists sitemap-posts-post-1.xml and so on. The old addresses redirect to the new ones."
                 }
             ]
         }
