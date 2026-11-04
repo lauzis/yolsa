@@ -3,7 +3,7 @@
  * Plugin Name: YoLSA - Your Local SEO Auditor
  * Plugin URI:
  * Description: Local SEO auditing tool with keyword tracking and AI-generated meta descriptions.
- * Version: 1.17.0
+ * Version: 1.18.0
  * Author:
  * Text Domain: yolsa
  * Requires at least: 6.0
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('YOLSA_VERSION', '1.17.0');
+define('YOLSA_VERSION', '1.18.0');
 define('YOLSA_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('YOLSA_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('YOLSA_UPLOAD_DIR', WP_CONTENT_DIR . '/uploads/yolsa');
@@ -105,3 +105,26 @@ add_action( 'admin_init', static function () {
         )
     );
 } );
+
+/**
+ * Prints the breadcrumb trail (\SeoAudit\Breadcrumbs), the way
+ * yoast_breadcrumb() does, so a theme can call whichever exists.
+ *
+ * Nothing at all on the front page, or while another SEO plugin owns the head.
+ *
+ * @param string $before  Markup before the trail, e.g. an opening <nav>.
+ * @param string $after   Markup after it.
+ * @param bool   $display False to return the markup instead.
+ * @return string
+ */
+function yolsa_breadcrumb(string $before = '', string $after = '', bool $display = true): string
+{
+    $trail = \SeoAudit\SeoMeta::shouldOutput() ? \SeoAudit\Breadcrumbs::render() : '';
+    $html = '' === $trail ? '' : $before . $trail . $after;
+
+    if ($display) {
+        echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in render(); $before/$after are the theme's own markup.
+    }
+
+    return $html;
+}

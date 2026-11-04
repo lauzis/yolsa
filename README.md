@@ -34,6 +34,18 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.18.0
+
+What a site loses when Yoast is switched off, put back.
+
+- **Listings get a head of their own**: categories, tags and search results. A description (the one written for the term in Yoast, else the term's own, else whatever the theme's `yolsa_meta_description` filter offers), a canonical address — each page of a listing its own — `rel="prev"`/`"next"`, and Open Graph tags with the first post's picture. A hidden listing gets no canonical: asking not to be indexed and naming the address to index under contradict each other.
+- **Titles written for a term in Yoast are used**, with Yoast's placeholders (`%%term_title%%`, `%%sep%%`, `%%sitename%%`, `%%page%%`) filled in.
+- **Posts and pages** gain `og:site_name`, `og:image:type`, `article:published_time` / `modified_time` and a Twitter card. The front page is `og:type` website.
+- **Structured data**: one JSON-LD graph per page — WebSite (with its search box), Organization (with the theme's logo), WebPage / CollectionPage / SearchResultsPage, the page's image, an Article for a post, and the BreadcrumbList. The `@id`s are Yoast's, so anything pointing at them still finds them. Filters: `yolsa_schema_article`, `yolsa_schema_graph`.
+- **Breadcrumbs**: `yolsa_breadcrumb($before, $after)`, the counterpart of `yoast_breadcrumb()`, in the same markup. A post's trail goes through its deepest category, the Yoast primary one breaking a tie. Filter: `yolsa_breadcrumb_links`, the same shape as Yoast's.
+- **Robots**: a page that may be indexed says `index, follow, max-snippet:-1, max-video-preview:-1`, added last and never beside a `noindex`.
+- `yolsa_meta_description` now filters a post's description too, so a theme's fallback (an excerpt) reaches the meta tag, Open Graph and the structured data alike.
+
 ## Version 1.17.0
 
 - **Search results have a setting.** "Hide search results" on the Indexing page. WordPress already keeps them out of search engines on its own; the box says so where it can be seen, and unticking it is the one way to let them in.

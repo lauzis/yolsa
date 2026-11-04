@@ -152,7 +152,40 @@ class SeoMeta
         add_filter('pre_get_document_title', [self::class, 'filterTitle'], 20);
         add_filter('document_title_parts', [self::class, 'frontPageTitleParts'], 20);
         add_filter('wp_robots', [self::class, 'filterRobots'], 20);
+        add_filter('wp_robots', [self::class, 'robotsAllowances'], 99);
         add_action('wp', [self::class, 'allowSearchResults']);
+        ArchiveMeta::init();
+        Schema::init();
+    }
+
+    /**
+     * The description of whatever is being shown: a post's stored one, or a
+     * listing's (ArchiveMeta), then `yolsa_meta_description`, where a theme
+     * can fill a gap — an excerpt, a sentence about a category.
+     *
+     * Asked for by the meta tag, the Open Graph tags and the structured data;
+     * worked out once.
+     */
+    public static function currentDescription(): string
+    {
+        static $description = null;
+
+        if (null !== $description) {
+            return $description;
+        }
+
+        $stored = '';
+
+        if (is_singular()) {
+            $stored = self::getMetaDescription((int) get_queried_object_id());
+        } elseif (ArchiveMeta::applies()) {
+            $stored = ArchiveMeta::description();
+        }
+
+        $filtered = apply_filters('yolsa_meta_description', $stored);
+        $description = is_string($filtered) ? trim($filtered) : $stored;
+
+        return $description;
     }
 
     /**
@@ -243,7 +276,7 @@ class SeoMeta
      * says so where the editor is looking.
      *
      * @param int $postId
-     * @return array{url:string,width:int,height:int,alt:string}|null
+     * @return array{url:string,width:int,height:int,alt:string,type:string}|null
      */
     public static function getOgImage(int $postId): ?array
     {
@@ -266,6 +299,7 @@ class SeoMeta
             'width'  => (int) ($image[1] ?? 0),
             'height' => (int) ($image[2] ?? 0),
             'alt'    => trim((string) get_post_meta($attachmentId, '_wp_attachment_image_alt', true)),
+            'type'   => (string) get_post_mime_type($attachmentId),
         ];
     }
 
@@ -484,35 +518,7 @@ class SeoMeta
      */
     public static function filterRobots($robots)
     {
-        if (!self::shouldOutput()) {
-            return $robots;
-        }
-
-        if (is_singular()) {
-            $postId = get_queried_object_id();
-
-            if (!$postId || !self::isNoIndex($postId)) {
-                return $robots;
-            }
-        } elseif (is_category() || is_tag() || is_tax()) {
-            $term = get_queried_object();
-
-            if (!$term instanceof \WP_Term || !self::isNoIndexTerm((int) $term->term_id, $term->taxonomy)) {
-                return $robots;
-            }
-        } elseif (is_author()) {
-            if (!self::isNoIndexAuthorArchives()) {
-                return $robots;
-            }
-        } elseif (is_date()) {
-            if (!self::isNoIndexDateArchives()) {
-                return $robots;
-            }
-        } elseif (is_search()) {
-            if (!self::isNoIndexSearch()) {
-                return $robots;
-            }
-        } else {
+        if (!self::shouldOutput() || !self::isCurrentNoIndex()) {
             return $robots;
         }
 
@@ -522,30 +528,96 @@ class SeoMeta
     }
 
     /**
-     * Emits the description and Open Graph tags for a single post or page.
+     * Whether the page being shown was told, by any of YoLSA's rules, to stay
+     * out of search results.
+     */
+    public static function isCurrentNoIndex(): bool
+    {
+        if (is_singular()) {
+            $postId = get_queried_object_id();
+
+            return $postId && self::isNoIndex($postId);
+        }
+
+        if (is_category() || is_tag() || is_tax()) {
+            $term = get_queried_object();
+
+            return $term instanceof \WP_Term && self::isNoIndexTerm((int) $term->term_id, $term->taxonomy);
+        }
+
+        if (is_author()) {
+            return self::isNoIndexAuthorArchives();
+        }
+
+        if (is_date()) {
+            return self::isNoIndexDateArchives();
+        }
+
+        if (is_search()) {
+            return self::isNoIndexSearch();
+        }
+
+        return false;
+    }
+
+    /**
+     * On a page search engines may index, says so, and lets them quote it at
+     * any length: no limit on the text snippet or a video preview. Without
+     * these a search engine picks its own limits.
      *
-     * Only on singular views: these values are stored per post, and there is
-     * nothing meaningful to say on an archive.
+     * Last in line, and only where nothing — YoLSA, WordPress, a theme — has
+     * already said noindex: "index" beside "noindex" is a contradiction a
+     * search engine resolves however it likes.
+     *
+     * @param array $robots
+     * @return array
+     */
+    public static function robotsAllowances($robots)
+    {
+        if (!self::shouldOutput() || !empty($robots['noindex']) || !empty($robots['none']) || !get_option('blog_public') || is_404()) {
+            return $robots;
+        }
+
+        return array_merge(['index' => true, 'follow' => true], $robots, [
+            'max-snippet'       => '-1',
+            'max-video-preview' => '-1',
+        ]);
+    }
+
+    /**
+     * Emits the description, the social tags and, on listings, the canonical
+     * address: everything in the head that is not the title, the robots tag
+     * or the structured data.
      */
     public static function renderHead(): void
     {
-        if (!is_singular() || !self::shouldOutput()) {
+        if (!self::shouldOutput()) {
             return;
         }
 
+        if (is_singular()) {
+            self::renderSingularHead();
+        } elseif (ArchiveMeta::applies()) {
+            self::renderArchiveHead();
+        }
+    }
+
+    /** A post or a page. WordPress prints its canonical itself. */
+    private static function renderSingularHead(): void
+    {
         $postId = get_queried_object_id();
 
         if (!$postId) {
             return;
         }
 
-        $description = self::getMetaDescription($postId);
+        $description = self::currentDescription();
         $ogTitle     = self::getOgTitle($postId) ?: self::getMetaTitle($postId);
         $ogDesc      = self::getOgDescription($postId) ?: $description;
         $ogImage     = self::getOgImage($postId);
 
-        // Say nothing at all unless something was actually stored for this
-        // post. Emitting an og:title derived from the post title would add a
+        // Say nothing at all unless there is something to say for this post.
+        // Emitting an og:title derived from the post title alone would add a
         // tag the theme very likely already provides, on every page, whether or
         // not YoLSA has ever been used on it.
         if ('' === $description && '' === $ogTitle && '' === $ogDesc && !$ogImage) {
@@ -557,45 +629,110 @@ class SeoMeta
             $ogTitle = (string) get_the_title($postId);
         }
 
+        $ogType = is_front_page() ? 'website' : self::getOgType($postId);
+
         echo "\n<!-- YoLSA -->\n";
+        self::tag('name', 'description', $description);
+        self::tag('property', 'og:title', $ogTitle);
 
-        if ('' !== $description) {
-            printf('<meta name="description" content="%s" />' . "\n", esc_attr($description));
+        // Nothing to store for these: the address is the permalink, the type
+        // follows the post type, and the language is whatever the request is
+        // being served in — which under a multilingual plugin is the language
+        // of the translation being read.
+        self::tag('property', 'og:url', (string) get_permalink($postId), true);
+        self::tag('property', 'og:type', $ogType);
+        self::tag('property', 'og:locale', self::getOgLocale());
+        self::tag('property', 'og:site_name', get_bloginfo('name', 'display'));
+        self::tag('property', 'og:description', $ogDesc);
+
+        if ('article' === $ogType) {
+            self::tag('property', 'article:published_time', (string) get_post_time('c', true, $postId));
+            self::tag('property', 'article:modified_time', (string) get_post_modified_time('c', true, $postId));
         }
 
-        if ('' !== $ogTitle) {
-            printf('<meta property="og:title" content="%s" />' . "\n", esc_attr($ogTitle));
-        }
-
-        // Nothing to store for these three: the address is the permalink, the
-        // type follows the post type, and the language is whatever the request
-        // is being served in — which under a multilingual plugin is the
-        // language of the translation being read.
-        printf('<meta property="og:url" content="%s" />' . "\n", esc_url(get_permalink($postId)));
-        printf('<meta property="og:type" content="%s" />' . "\n", esc_attr(self::getOgType($postId)));
-        printf('<meta property="og:locale" content="%s" />' . "\n", esc_attr(self::getOgLocale()));
-
-        if ('' !== $ogDesc) {
-            printf('<meta property="og:description" content="%s" />' . "\n", esc_attr($ogDesc));
-        }
-
-        if ($ogImage) {
-            printf('<meta property="og:image" content="%s" />' . "\n", esc_url($ogImage['url']));
-
-            // Facebook and the rest lay the card out before the image has
-            // loaded when they are told the size, and reflow it when they are
-            // not.
-            if ($ogImage['width'] && $ogImage['height']) {
-                printf('<meta property="og:image:width" content="%d" />' . "\n", $ogImage['width']);
-                printf('<meta property="og:image:height" content="%d" />' . "\n", $ogImage['height']);
-            }
-
-            if ('' !== $ogImage['alt']) {
-                printf('<meta property="og:image:alt" content="%s" />' . "\n", esc_attr($ogImage['alt']));
-            }
-        }
-
+        self::imageTags($ogImage);
         echo "<!-- /YoLSA -->\n";
+    }
+
+    /**
+     * A category, a tag, search results, any other listing.
+     *
+     * WordPress prints no canonical here, and none for a page of a listing
+     * beyond the first. A hidden listing gets none either: it asks not to be
+     * indexed, and naming the address it should be indexed under says the
+     * opposite.
+     */
+    private static function renderArchiveHead(): void
+    {
+        $description = self::currentDescription();
+        $canonical = self::isCurrentNoIndex() ? '' : ArchiveMeta::canonical();
+        $neighbours = ArchiveMeta::neighbours();
+
+        echo "\n<!-- YoLSA -->\n";
+        self::tag('name', 'description', $description);
+
+        if ('' !== $canonical) {
+            printf('<link rel="canonical" href="%s" />' . "\n", esc_url($canonical));
+        }
+
+        foreach ($neighbours as $rel => $url) {
+            if ('' !== $url) {
+                printf('<link rel="%s" href="%s" />' . "\n", esc_attr($rel), esc_url($url));
+            }
+        }
+
+        $title = html_entity_decode(wp_get_document_title(), ENT_QUOTES, get_bloginfo('charset'));
+
+        self::tag('property', 'og:title', $title);
+        self::tag('property', 'og:url', $canonical, true);
+        self::tag('property', 'og:type', 'website');
+        self::tag('property', 'og:locale', self::getOgLocale());
+        self::tag('property', 'og:site_name', get_bloginfo('name', 'display'));
+        self::tag('property', 'og:description', $description);
+        self::imageTags(ArchiveMeta::image());
+        echo "<!-- /YoLSA -->\n";
+    }
+
+    /** One meta tag, or nothing for an empty value. */
+    private static function tag(string $attribute, string $name, string $content, bool $isUrl = false): void
+    {
+        if ('' === $content) {
+            return;
+        }
+
+        printf(
+            '<meta %s="%s" content="%s" />' . "\n",
+            $attribute,
+            esc_attr($name),
+            $isUrl ? esc_url($content) : esc_attr($content)
+        );
+    }
+
+    /**
+     * The picture, and the card that shows it: a large one when there is a
+     * picture to fill it, the small summary when there is not.
+     *
+     * @param array{url:string,width:int,height:int,alt:string,type:string}|null $image
+     */
+    private static function imageTags(?array $image): void
+    {
+        self::tag('name', 'twitter:card', $image ? 'summary_large_image' : 'summary');
+
+        if (!$image) {
+            return;
+        }
+
+        self::tag('property', 'og:image', $image['url'], true);
+
+        // Facebook and the rest lay the card out before the image has loaded
+        // when they are told the size, and reflow it when they are not.
+        if ($image['width'] && $image['height']) {
+            self::tag('property', 'og:image:width', (string) $image['width']);
+            self::tag('property', 'og:image:height', (string) $image['height']);
+        }
+
+        self::tag('property', 'og:image:type', $image['type']);
+        self::tag('property', 'og:image:alt', $image['alt']);
     }
 
     /**
