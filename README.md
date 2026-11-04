@@ -44,6 +44,8 @@ What a site loses when Yoast is switched off, put back.
 - **Structured data**: one JSON-LD graph per page — WebSite (with its search box), Organization (with the theme's logo), WebPage / CollectionPage / SearchResultsPage, the page's image, an Article for a post, and the BreadcrumbList. The `@id`s are Yoast's, so anything pointing at them still finds them. Filters: `yolsa_schema_article`, `yolsa_schema_graph`.
 - **Breadcrumbs**: `yolsa_breadcrumb($before, $after)`, the counterpart of `yoast_breadcrumb()`, in the same markup. A post's trail goes through its deepest category, the Yoast primary one breaking a tie. Filter: `yolsa_breadcrumb_links`, the same shape as Yoast's.
 - **Robots**: a page that may be indexed says `index, follow, max-snippet:-1, max-video-preview:-1`, added last and never beside a `noindex`.
+- **Yoast's placeholders are filled in**, in post titles as in term ones: a title written in Yoast as `%%title%% %%page%% %%sep%% %%sitename%%` was printed exactly so once Yoast was gone. `%%title%%`, `%%sitename%%`, `%%sitedesc%%`, `%%sep%%`, `%%page%%`, `%%excerpt%%`, `%%category%%`, `%%primary_category%%`, and for terms `%%term_title%%`, `%%tag%%`, `%%term_description%%`; any other is dropped rather than shown.
+- **A hidden post or page has no canonical**, and a 404 says noindex, both as Yoast did. Titles and descriptions get single spaces.
 - `yolsa_meta_description` now filters a post's description too, so a theme's fallback (an excerpt) reaches the meta tag, Open Graph and the structured data alike.
 
 ## Version 1.17.0

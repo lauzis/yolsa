@@ -154,6 +154,8 @@ class SeoMeta
         add_filter('wp_robots', [self::class, 'filterRobots'], 20);
         add_filter('wp_robots', [self::class, 'robotsAllowances'], 99);
         add_action('wp', [self::class, 'allowSearchResults']);
+        add_action('wp', [self::class, 'dropHiddenCanonical']);
+        add_filter('document_title', [self::class, 'tidyTitle'], 20);
         ArchiveMeta::init();
         Schema::init();
     }
@@ -177,15 +179,41 @@ class SeoMeta
         $stored = '';
 
         if (is_singular()) {
-            $stored = self::getMetaDescription((int) get_queried_object_id());
+            $post = get_queried_object();
+            $stored = $post instanceof \WP_Post ? Variables::replace(self::getMetaDescription($post->ID), $post) : '';
         } elseif (ArchiveMeta::applies()) {
             $stored = ArchiveMeta::description();
         }
 
         $filtered = apply_filters('yolsa_meta_description', $stored);
-        $description = is_string($filtered) ? trim($filtered) : $stored;
+        $description = is_string($filtered) ? Variables::tidy($filtered, '') : $stored;
 
         return $description;
+    }
+
+    /**
+     * One space between words in the <title>: a post titled with two
+     * ("Minetest  / Minecraft") reached search results with both. Yoast
+     * collapsed them.
+     *
+     * @param string $title
+     * @return string
+     */
+    public static function tidyTitle($title)
+    {
+        return self::shouldOutput() ? Variables::tidy((string) $title, '') : $title;
+    }
+
+    /**
+     * No canonical on a post or page that asks not to be indexed: naming the
+     * address to index it under says the opposite. WordPress prints one on
+     * every post regardless.
+     */
+    public static function dropHiddenCanonical(): void
+    {
+        if (is_singular() && self::shouldOutput() && self::isCurrentNoIndex()) {
+            remove_action('wp_head', 'rel_canonical');
+        }
     }
 
     /**
@@ -557,7 +585,9 @@ class SeoMeta
             return self::isNoIndexSearch();
         }
 
-        return false;
+        // A missing page says so with its status; saying it in the robots tag
+        // as well is what Yoast did, and costs nothing.
+        return is_404();
     }
 
     /**
@@ -612,7 +642,7 @@ class SeoMeta
         }
 
         $description = self::currentDescription();
-        $ogTitle     = self::getOgTitle($postId) ?: self::getMetaTitle($postId);
+        $ogTitle     = Variables::replace(self::getOgTitle($postId) ?: self::getMetaTitle($postId), get_post($postId));
         $ogDesc      = self::getOgDescription($postId) ?: $description;
         $ogImage     = self::getOgImage($postId);
 
@@ -757,9 +787,11 @@ class SeoMeta
             return $title;
         }
 
-        $stored = self::getMetaTitle($postId);
+        $stored = Variables::replace(self::getMetaTitle($postId), get_post($postId));
 
-        return '' !== $stored ? $stored : $title;
+        // Escaped the way WordPress escapes the titles it builds: the <title>
+        // tag prints whatever this returns as it is.
+        return '' !== $stored ? esc_html(convert_chars(wptexturize($stored))) : $title;
     }
 
     /**

@@ -43,45 +43,12 @@ class ArchiveMeta
         return trim((string) ($option[$term->taxonomy][$term->term_id][$key] ?? ''));
     }
 
-    /**
-     * Fills in the Yoast placeholders a term's title or description may hold.
-     *
-     * Only the ones a term's text can sensibly use; an unknown one is dropped
-     * rather than shown to a reader as %%something%%.
-     */
-    private static function replaceVariables(string $text, \WP_Term $term): string
-    {
-        $paged = max(1, (int) get_query_var('paged'));
-        $separator = (string) apply_filters('document_title_separator', '–');
-
-        $text = strtr($text, [
-            '%%term_title%%'  => $term->name,
-            '%%category%%'    => $term->name,
-            '%%tag%%'         => $term->name,
-            '%%sitename%%'    => get_bloginfo('name', 'display'),
-            '%%sep%%'         => $separator,
-            /* translators: %s: page number. */
-            '%%page%%'        => $paged > 1 ? sprintf(__('Page %s', 'yolsa'), $paged) : '',
-            '%%term_description%%' => wp_strip_all_tags($term->description),
-        ]);
-        $text = preg_replace('/%%[a-z_]+%%/', '', $text);
-
-        // An empty %%page%% leaves two spaces, or a separator with nothing
-        // after it.
-        // trim() would take the separator apart byte by byte: it is one
-        // character, but three bytes, two of them shared with other dashes.
-        $edge = '[\s' . preg_quote($separator, '/') . ']+';
-        $text = preg_replace('/\s+/u', ' ', $text);
-
-        return (string) preg_replace('/^' . $edge . '|' . $edge . '$/u', '', $text);
-    }
-
     /** The title written for a term in Yoast, filled in, or ''. */
     public static function termTitle(\WP_Term $term): string
     {
         $title = self::yoastTermValue($term, 'wpseo_title');
 
-        return '' === $title ? '' : self::replaceVariables($title, $term);
+        return '' === $title ? '' : Variables::replace($title, null, $term);
     }
 
     /** The description written for a term in Yoast, or else the term's own. */
@@ -90,10 +57,10 @@ class ArchiveMeta
         $description = self::yoastTermValue($term, 'wpseo_desc');
 
         if ('' !== $description) {
-            return self::replaceVariables($description, $term);
+            return Variables::replace($description, null, $term);
         }
 
-        return trim(wp_strip_all_tags($term->description));
+        return Variables::tidy(wp_strip_all_tags($term->description), '');
     }
 
     /**
