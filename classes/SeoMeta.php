@@ -656,7 +656,7 @@ class SeoMeta
 
         // Only worth a title for social once there is something to accompany it.
         if ('' === $ogTitle) {
-            $ogTitle = (string) get_the_title($postId);
+            $ogTitle = Variables::tidy((string) get_the_title($postId), '');
         }
 
         $ogType = is_front_page() ? 'website' : self::getOgType($postId);
