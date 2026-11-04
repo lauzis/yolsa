@@ -39,6 +39,8 @@ setting the assistant by the instructions, but only kind of.
 - **Search results have a setting.** "Hide search results" on the Indexing page. WordPress already keeps them out of search engines on its own; the box says so where it can be seen, and unticking it is the one way to let them in.
 - **A new site starts with sensible defaults**: pages, posts and categories indexed; media pages, tag archives, author archives and search results hidden.
 - **An existing site keeps what it saved.** The upgrade ticks only the new search box, which is what WordPress was already doing. Hiding tags or authors on a site that has them listed is left to whoever runs it.
+- **The sitemap can go by another name.** A Sitemap section on the Indexing page sets the index's file name, `wp-sitemap.xml` by default. Coming from Yoast, `sitemap_index.xml` keeps the address search engines already have; its sections are then `sitemap-posts-post-1.xml` and so on, robots.txt names the new address, and the old index redirects to it.
+- Fixed: the sitemap index listed sections with nothing in them — post formats on a site that never used one — and each answered 404, which search consoles report as a broken sitemap.
 - Fixed: hiding author archives never took them out of the sitemap. Core decides which sitemap sections exist on `init`, before YoLSA's filters were attached; they are attached on `plugins_loaded` now.
 
 ## Version 1.16.0

@@ -28,6 +28,12 @@ class Sitemap
     /** The daily rebuild. */
     const CRON_HOOK = 'yolsa_sitemap_rebuild';
 
+    /** WordPress' own name for the index, and the one used when none is set. */
+    const DEFAULT_INDEX = 'wp-sitemap.xml';
+
+    /** The index name the rewrite rules were last flushed for. */
+    const RULES_OPTION = 'yolsa_sitemap_rules';
+
     /** Hooks the sitemap. */
     public static function init(): void
     {
@@ -64,6 +70,119 @@ class Sitemap
         // publication going live, a bulk delete, an import.
         add_action(self::CRON_HOOK, [self::class, 'rebuild']);
         add_action('init', [self::class, 'scheduleRebuild']);
+
+        // A sitemap under another name: the same core sitemaps, reached by a
+        // second set of rewrite rules, linked to under the new names, and the
+        // old index sent on to the new one.
+        add_action('init', [self::class, 'addRewrites'], 11);
+        add_filter('wp_sitemaps_index_entry', [self::class, 'renameEntry'], 20);
+        add_filter('robots_txt', [self::class, 'renameInRobots'], 1);
+        add_action('template_redirect', [self::class, 'redirectOldIndex'], 0);
+    }
+
+    /**
+     * The file name of the sitemap index, as set on the Indexing page.
+     *
+     * Anything that is not a plain file name ending in .xml falls back to
+     * WordPress' own: a rewrite rule built from a slash or a space would match
+     * something nobody meant.
+     */
+    public static function indexName(): string
+    {
+        $name = trim((string) Indexing::get('sitemap_index_name', self::DEFAULT_INDEX));
+
+        return preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]*\.xml$/', $name) ? $name : self::DEFAULT_INDEX;
+    }
+
+    /**
+     * What the sections are named after: the index without `.xml`, and
+     * without an `_index` or `-index` ending, so sitemap_index.xml lists
+     * sitemap-posts-post-1.xml rather than sitemap_index-posts-post-1.xml.
+     */
+    public static function sectionPrefix(): string
+    {
+        return preg_replace('/[_-]index$/', '', substr(self::indexName(), 0, -4)) ?: 'wp-sitemap';
+    }
+
+    /** Whether the sitemap goes by a name of its own, and YoLSA serves it. */
+    private static function isRenamed(): bool
+    {
+        return self::DEFAULT_INDEX !== self::indexName() && !SeoMeta::isHandledElsewhere();
+    }
+
+    /**
+     * The rules for the new names, pointing at core's own query variables.
+     *
+     * Rewrite rules are stored, so a changed name means a flush. That is
+     * checked here rather than when the setting is saved: a deploy, a restored
+     * database or a setting changed in code all end up with the right rules
+     * on the next request, and the check is one autoloaded option.
+     */
+    public static function addRewrites(): void
+    {
+        $wanted = self::isRenamed() ? self::indexName() : '';
+
+        if ($wanted) {
+            $prefix = preg_quote(self::sectionPrefix(), '/');
+            add_rewrite_rule('^' . preg_quote($wanted, '/') . '$', 'index.php?sitemap=index', 'top');
+            add_rewrite_rule('^' . $prefix . '-([a-z]+?)-([a-z\d_-]+?)-(\d+?)\.xml$', 'index.php?sitemap=$matches[1]&sitemap-subtype=$matches[2]&paged=$matches[3]', 'top');
+            add_rewrite_rule('^' . $prefix . '-([a-z]+?)-(\d+?)\.xml$', 'index.php?sitemap=$matches[1]&paged=$matches[2]', 'top');
+        }
+
+        if (get_option(self::RULES_OPTION, '') !== $wanted) {
+            update_option(self::RULES_OPTION, $wanted, true);
+            flush_rewrite_rules(false);
+        }
+    }
+
+    /**
+     * Links each section in the index under its new name.
+     *
+     * @param array $entry `loc` and maybe `lastmod`.
+     * @return array
+     */
+    public static function renameEntry($entry)
+    {
+        if (self::isRenamed() && !empty($entry['loc'])) {
+            $entry['loc'] = preg_replace('#/wp-sitemap-([^/]+\.xml)$#', '/' . self::sectionPrefix() . '-$1', (string) $entry['loc']);
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Points robots.txt at the new name. Core adds its line at priority 0.
+     *
+     * @param string $output
+     * @return string
+     */
+    public static function renameInRobots($output)
+    {
+        if (!self::isRenamed()) {
+            return $output;
+        }
+
+        return str_replace(home_url('/' . self::DEFAULT_INDEX), home_url('/' . self::indexName()), (string) $output);
+    }
+
+    /**
+     * Sends the old index address on to the new one, for whatever still has
+     * it — a search console, another site's link. The sections under their old
+     * names keep answering: only the index is ever submitted anywhere.
+     */
+    public static function redirectOldIndex(): void
+    {
+        if (!self::isRenamed() || 'index' !== get_query_var('sitemap')) {
+            return;
+        }
+
+        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+
+        if (self::DEFAULT_INDEX === basename($path)) {
+            // home_url() carries the language prefix of the current request.
+            wp_safe_redirect(home_url('/' . self::indexName()), 301);
+            exit;
+        }
     }
 
     /** Books the daily rebuild if it is not booked already. */
@@ -502,7 +621,10 @@ class Sitemap
     }
 
     /**
-     * Drops the post types hidden on the Indexing page.
+     * Drops the post types with nothing to list: hidden on the Indexing page,
+     * or simply empty. Core lists a section for every public type, and an
+     * empty one answers 404 — an index linking to a missing file is reported
+     * as a broken sitemap.
      *
      * @param array $postTypes Name => object.
      * @return array
@@ -514,7 +636,7 @@ class Sitemap
             // been put back by hand, and an override that does not reach the
             // sitemap is only half an override. The type goes only when it
             // would contribute nothing.
-            if (SeoMeta::isNoIndexPostType((string) $name) && !self::postUrls((string) $name)) {
+            if (!self::postUrls((string) $name)) {
                 unset($postTypes[$name]);
             }
         }
@@ -523,7 +645,8 @@ class Sitemap
     }
 
     /**
-     * Drops the taxonomies hidden on the Indexing page.
+     * Drops the taxonomies with nothing to list, hidden or empty — post
+     * formats on a site that never used one.
      *
      * @param array $taxonomies Name => object.
      * @return array
@@ -532,8 +655,8 @@ class Sitemap
     {
         foreach (array_keys((array) $taxonomies) as $name) {
             // Same as post types: a hidden taxonomy stays if some term of it
-            // was deliberately put back.
-            if (SeoMeta::isNoIndexTaxonomy((string) $name) && !self::taxonomyUrls((string) $name)) {
+            // was deliberately put back, and a visible one goes if it is empty.
+            if (!self::taxonomyUrls((string) $name)) {
                 unset($taxonomies[$name]);
             }
         }

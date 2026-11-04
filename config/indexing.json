@@ -38,6 +38,24 @@
                     "help_text": "The page a search on this site leads to. Any word typed makes a new one, so a search engine that indexes them finds an endless supply of thin pages. WordPress hides them on its own; untick only to let them in."
                 }
             ]
+        },
+        {
+            "id": "sitemap",
+            "title": "Sitemap",
+            "description": "Where search engines find the list of everything above that is not hidden. WordPress builds it; YoLSA decides what goes in and what it is called. Only while no other SEO plugin is active — one that is serves its own.",
+            "fields": [
+                {
+                    "id": "sitemap_index_name",
+                    "type": "text",
+                    "title": "Sitemap address",
+                    "default_value": "wp-sitemap.xml",
+                    "attributes": {
+                        "placeholder": "wp-sitemap.xml",
+                        "pattern": "[A-Za-z0-9][A-Za-z0-9_\\-]*\\.xml"
+                    },
+                    "help_text": "The file name of the sitemap index, at the site root and under each language's address. Coming from Yoast, sitemap_index.xml keeps the address search engines already have. The sections are named after it: sitemap_index.xml lists sitemap-posts-post-1.xml and so on. The old address redirects to the new one."
+                }
+            ]
         }
     ]
 }
