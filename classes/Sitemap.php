@@ -78,6 +78,7 @@ class Sitemap
         add_filter('wp_sitemaps_index_entry', [self::class, 'renameEntry'], 20);
         add_filter('robots_txt', [self::class, 'renameInRobots'], 1);
         add_filter('redirect_canonical', [self::class, 'renameRedirect'], 20);
+        add_action('template_redirect', [self::class, 'redirectOldNames'], 0);
     }
 
     /**
@@ -162,10 +163,33 @@ class Sitemap
     }
 
     /**
+     * Sends the old names on to the new ones, for whatever still holds them:
+     * a search console, another site's link. Core's canonical redirect does
+     * not, because to core the old name is already the right one.
+     */
+    public static function redirectOldNames(): void
+    {
+        if (!self::isRenamed() || !get_query_var('sitemap')) {
+            return;
+        }
+
+        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $renamed = self::renameUrl($path);
+
+        if ($renamed !== $path) {
+            // The path already carries any language prefix; home_url() would
+            // add it a second time.
+            $home = wp_parse_url(home_url('/'));
+            wp_safe_redirect($home['scheme'] . '://' . $home['host'] . (isset($home['port']) ? ':' . $home['port'] : '') . $renamed, 301);
+            exit;
+        }
+    }
+
+    /**
      * Core's canonical redirect sends every sitemap request to the address
      * core would have given it — the new names included, back to the old.
-     * Renamed, the new names stay put and the old ones are sent on to them,
-     * which is also how anything still holding wp-sitemap.xml finds the index.
+     * Renamed, the redirect goes to the new name instead, which for a request
+     * already there means no redirect at all.
      *
      * @param string|false $redirect
      * @return string|false
