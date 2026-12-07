@@ -51,10 +51,12 @@ class Sitemap
         // WordPress has no language-prefixed sitemap route — /en/wp-sitemap.xml
         // is a 404. Left alone, three languages out of four would have no
         // sitemap at all, so the lists are assembled across every language and
-        // paginated here instead.
-        add_filter('wp_sitemaps_posts_url_list', [self::class, 'postUrlList'], 20, 3);
+        // paginated here instead. The `_pre_` filters: they replace core's own
+        // one-language list (core has no plain `..._url_list` filter, which is
+        // what this hooked until 1.18.1, so the lists were built and unused).
+        add_filter('wp_sitemaps_posts_pre_url_list', [self::class, 'postUrlList'], 20, 3);
         add_filter('wp_sitemaps_posts_pre_max_num_pages', [self::class, 'postMaxPages'], 20, 2);
-        add_filter('wp_sitemaps_taxonomies_url_list', [self::class, 'taxonomyUrlList'], 20, 3);
+        add_filter('wp_sitemaps_taxonomies_pre_url_list', [self::class, 'taxonomyUrlList'], 20, 3);
         add_filter('wp_sitemaps_taxonomies_pre_max_num_pages', [self::class, 'taxonomyMaxPages'], 20, 2);
 
         // A post that has just been hidden should leave the sitemap now, not

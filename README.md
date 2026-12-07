@@ -34,6 +34,10 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.18.1
+
+- **The sitemap lists every language again.** The all-languages lists were built but never used: they were hooked to `wp_sitemaps_posts_url_list` and `wp_sitemaps_taxonomies_url_list`, which core does not have. Now on `wp_sitemaps_posts_pre_url_list` and `wp_sitemaps_taxonomies_pre_url_list`, so the sitemap in robots.txt carries the English, Russian and Spanish posts and categories too, not only the default language's.
+
 ## Version 1.18.0
 
 What a site loses when Yoast is switched off, put back.
