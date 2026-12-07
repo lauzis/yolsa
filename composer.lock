@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8099696030b83c49d8747081ce760dd9",
+    "content-hash": "1913ce4fede5a42570c1630cf9652d21",
     "packages": [
         {
             "name": "htmlburger/carbon-fields",
@@ -148,16 +148,16 @@
         },
         {
             "name": "lauzis/wp-plugin-packages",
-            "version": "v1.17.0",
+            "version": "v1.18.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lauzis/wp-plugin-packages.git",
-                "reference": "07acdd65c9d21c3b5fd05dc9efd816352b2e5bec"
+                "reference": "ba96087094be186fc143de3274661fa2b8a21a2f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lauzis/wp-plugin-packages/zipball/07acdd65c9d21c3b5fd05dc9efd816352b2e5bec",
-                "reference": "07acdd65c9d21c3b5fd05dc9efd816352b2e5bec",
+                "url": "https://api.github.com/repos/lauzis/wp-plugin-packages/zipball/ba96087094be186fc143de3274661fa2b8a21a2f",
+                "reference": "ba96087094be186fc143de3274661fa2b8a21a2f",
                 "shasum": ""
             },
             "require": {
@@ -180,10 +180,10 @@
             ],
             "description": "Shared components for the lauzis WordPress plugins: file logging, admin notices and toasts, behind a single version gate.",
             "support": {
-                "source": "https://github.com/lauzis/wp-plugin-packages/tree/v1.17.0",
+                "source": "https://github.com/lauzis/wp-plugin-packages/tree/v1.18.1",
                 "issues": "https://github.com/lauzis/wp-plugin-packages/issues"
             },
-            "time": "2026-12-07T19:59:29+00:00"
+            "time": "2026-12-07T20:39:40+00:00"
         }
     ],
     "packages-dev": [

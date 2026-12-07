@@ -30,7 +30,7 @@ class Breadcrumbs
             return $trail;
         }
 
-        $crumbs = [['url' => home_url('/'), 'text' => __('Home', 'yolsa')]];
+        $crumbs = [['url' => Schema::home(), 'text' => __('Home', 'yolsa')]];
 
         if (is_front_page()) {
             // Home alone: the page is the first step.

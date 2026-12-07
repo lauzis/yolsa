@@ -2,6 +2,8 @@
 
 namespace SeoAudit;
 
+use Lauzis\WpPackages\I18n\Language;
+
 /**
  * Structured data: one JSON-LD graph per page, saying what the site is, what
  * this page is, and how it is reached.
@@ -49,11 +51,21 @@ class Schema
     }
 
     /**
+     * The home page in the language being viewed ("/en/" on an English page):
+     * the site and organization nodes, the search box and the breadcrumbs'
+     * first step. WPML put the prefix into home_url(); Polylang does not.
+     */
+    public static function home(): string
+    {
+        return Language::home_url(Language::current());
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public static function graph(): array
     {
-        $home = home_url('/');
+        $home = self::home();
         $url = self::pageUrl();
         $language = get_bloginfo('language');
         $graph = [self::organization($home), self::website($home, $language)];
@@ -122,7 +134,7 @@ class Schema
             return ArchiveMeta::canonical();
         }
 
-        return is_front_page() ? home_url('/') : '';
+        return is_front_page() ? self::home() : '';
     }
 
     private static function pageType(): string

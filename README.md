@@ -34,6 +34,10 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.18.3
+
+- **The schema's home is the language's home.** The WebSite and Organization nodes, the search box's address and the breadcrumbs' first step use the home page of the language being viewed (`/en/` on an English page), through `Language::home_url()` (wp-plugin-packages 1.18.1). WPML put the prefix into `home_url()`; Polylang does not, so on Polylang they all pointed to the Latvian home.
+
 ## Version 1.18.2
 
 - **Works the same with Polylang as with WPML.** The sitemap's languages, switching between them, and the locale a generated meta description is written in now come from the shared `Lauzis\WpPackages\I18n\Language` (wp-plugin-packages 1.17) instead of WPML's hooks. The sitemap's post and term queries name their language (`lang`), since Polylang narrows a query to the switched language only on a front-end request. The language is restored even if a query fails.
