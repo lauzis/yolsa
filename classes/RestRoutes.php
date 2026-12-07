@@ -2,6 +2,8 @@
 
 namespace SeoAudit;
 
+use Lauzis\WpPackages\I18n\Language;
+
 class RestRoutes
 {
     public static function force_audit_item_request(\WP_REST_Request $request):array
@@ -37,6 +39,18 @@ class RestRoutes
         ];
     }
 
+    /**
+     * The locale a post is written in ("lv", "en_US"), from the translation
+     * plugin (WPML, Polylang) through the shared Language class; $fallback
+     * (the page's own lang attribute) when no plugin knows the post.
+     */
+    public static function postLocale(int $postId, string $fallback = ''): string
+    {
+        $code = Language::for_post($postId, false);
+
+        return '' === $code ? $fallback : Language::locale_for($code);
+    }
+
     public static function generate_meta_description(\WP_REST_Request $request)
     {
         $id = $request->get_param('id');
@@ -44,11 +58,7 @@ class RestRoutes
         $force_keyword = (bool) $request->get_param('force-keyword');
         $content = apply_filters('the_content', get_the_content(null, false, $id));
         $report = \SeoAudit\Helpers::get_report($url);
-        $wpml_lnag_info = apply_filters( 'wpml_post_language_details', NULL, $id );
-        $lang = $report['lang'] ?? "";
-        if ($wpml_lnag_info && $wpml_lnag_info['locale']){
-            $lang = $wpml_lnag_info['locale'];
-        }
+        $lang = self::postLocale((int) $id, (string) ($report['lang'] ?? ''));
         $data = $request->get_json_params();
 
         $keywords = [];

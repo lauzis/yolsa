@@ -2,6 +2,8 @@
 
 namespace SeoAudit;
 
+use Lauzis\WpPackages\I18n\Language;
+
 /**
  * The XML sitemap.
  *
@@ -308,31 +310,33 @@ class Sitemap
      */
     public static function languages(): array
     {
-        $languages = apply_filters('wpml_active_languages', null, ['skip_missing' => 0]);
-
-        if (!is_array($languages) || !$languages) {
+        // WPML, Polylang or neither: asked of the shared Language class.
+        if (!Language::is_multilingual()) {
             return [null];
         }
 
-        return array_keys($languages);
+        return Language::available();
     }
 
-    /** Runs a callback once per language, with that language active. */
+    /**
+     * Runs a callback once per language, with that language active, and gives
+     * it the language so its queries can name it: Polylang does not narrow a
+     * query to the switched language outside a front-end request, WPML does.
+     */
     private static function eachLanguage(callable $callback): array
     {
         $collected = [];
-        $languages = self::languages();
 
-        foreach ($languages as $language) {
-            if (null !== $language) {
-                do_action('wpml_switch_language', $language);
+        foreach (self::languages() as $language) {
+            $switched = null !== $language && Language::switch_to($language);
+
+            try {
+                $collected[] = $callback($language);
+            } finally {
+                if ($switched) {
+                    Language::restore();
+                }
             }
-
-            $collected[] = $callback($language);
-        }
-
-        if (count($languages) > 1) {
-            do_action('wpml_switch_language', null);
         }
 
         return array_merge(...$collected);
@@ -365,7 +369,7 @@ class Sitemap
         $hidden = self::hiddenPostIds($postType);
         $typeHidden = SeoMeta::isNoIndexPostType($postType);
 
-        $entries = self::eachLanguage(function () use ($postType, $hidden, $typeHidden) {
+        $entries = self::eachLanguage(function (?string $language) use ($postType, $hidden, $typeHidden) {
             // Core's own arguments, filter included, so anything else hooking
             // wp_sitemaps_posts_query_args still applies — this query stands in
             // for core's, it does not get to ignore what core promised.
@@ -403,6 +407,10 @@ class Sitemap
                     isset($args['post__not_in']) ? (array) $args['post__not_in'] : [],
                     $hidden
                 )));
+            }
+
+            if (null !== $language) {
+                $args['lang'] = $language;
             }
 
             $query = new \WP_Query($args);
@@ -457,11 +465,17 @@ class Sitemap
             return $cached;
         }
 
-        $entries = self::eachLanguage(function () use ($taxonomy) {
-            $terms = get_terms([
+        $entries = self::eachLanguage(function (?string $language) use ($taxonomy) {
+            $args = [
                 'taxonomy'   => $taxonomy,
                 'hide_empty' => true,
-            ]);
+            ];
+
+            if (null !== $language) {
+                $args['lang'] = $language;
+            }
+
+            $terms = get_terms($args);
 
             $found = [];
 
