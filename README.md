@@ -36,6 +36,11 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.19.1
+
+- **Redirects add themselves for posts and pages only.** Other post types (products, custom types) no longer get automatic redirects when their address changes; add those by hand on the Redirects page, or extend the list with the `yolsa_redirect_post_types` filter. A new publish at a redirected address still takes it back, whatever the type.
+- Tests: 17 (`RedirectsTest` checks which types are followed).
+
 ## Version 1.19.0
 
 - **Redirects** (YoLSA → Redirects, `classes/Redirects.php`, `templates/redirects.php`). Old address → new address, 301 by default; 302, 307, 308 or 410 (gone) can be chosen. A path or a full address on this site is matched without case, trailing slash or query string, Latvian letters encoded or not; the visitor's query string is passed on to the target. Saving an old address that is already listed replaces it. The home page cannot be redirected.

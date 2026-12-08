@@ -567,7 +567,7 @@ class Redirects
             return; // A first publish has no old address; a hidden one needs none.
         }
 
-        if (wp_is_post_revision($postId) || wp_is_post_autosave($postId) || !is_post_type_viewable($after->post_type)) {
+        if (wp_is_post_revision($postId) || wp_is_post_autosave($postId) || !self::tracksPostType($after->post_type)) {
             return;
         }
 
@@ -603,6 +603,18 @@ class Redirects
                 self::save($childOld, $childPath, 301, 'auto', (int) $child->ID);
             }
         }
+    }
+
+    /**
+     * The post types whose address changes add a redirect by themselves: posts
+     * and pages. Other types get theirs by hand on the Redirects page, or
+     * through the `yolsa_redirect_post_types` filter.
+     */
+    public static function tracksPostType(string $postType): bool
+    {
+        $types = (array) apply_filters('yolsa_redirect_post_types', ['post', 'page']);
+
+        return in_array($postType, $types, true) && is_post_type_viewable($postType);
     }
 
     /**

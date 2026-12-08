@@ -66,6 +66,7 @@ $yolsaList = 'list-style:disc;padding-left:1.5em;';
 <h3 id="redirects-auto"><?php esc_html_e('Added by Themselves', 'yolsa'); ?></h3>
 <ul style="<?php echo esc_attr($yolsaList); ?>">
     <li><?php esc_html_e('When a published post or page gets a new address — a new slug, or a page moved under another parent — a 301 from the old address is added, marked "auto" and linked to the post. A renamed page\'s child pages get theirs too.', 'yolsa'); ?></li>
+    <li><?php esc_html_e('Only posts and pages. Other content types (products, custom types) get their redirects added by hand above; a developer can add types with the yolsa_redirect_post_types filter.', 'yolsa'); ?></li>
     <li><?php esc_html_e('A first publish, or a save that keeps the address, adds nothing.', 'yolsa'); ?></li>
     <li><?php esc_html_e('No chains: redirects that pointed at the old address are moved on to the new one (a → b, then b → c gives a → c and b → c).', 'yolsa'); ?></li>
     <li><?php esc_html_e('No loops: a post renamed back to an old name takes that name back, and the redirect away from it is removed. The same happens when a new post is published at an address that has a redirect.', 'yolsa'); ?></li>

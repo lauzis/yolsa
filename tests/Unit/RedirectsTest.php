@@ -96,4 +96,23 @@ class RedirectsTest extends TestCase {
 		);
 		$this->assertSame( array( '', '', 0, false, 'created', 'desc', 1, 100 ), array_values( $bad ) );
 	}
+
+	public function test_only_posts_and_pages_add_redirects_by_themselves(): void {
+		$this->assertTrue( Redirects::tracksPostType( 'post' ) );
+		$this->assertTrue( Redirects::tracksPostType( 'page' ) );
+		$this->assertFalse( Redirects::tracksPostType( 'product' ) );
+		$this->assertFalse( Redirects::tracksPostType( 'attachment' ) );
+	}
+
+	public function test_a_filter_can_add_another_post_type(): void {
+		$filters = $GLOBALS['__yolsa_test_filters'];
+		add_filter( 'yolsa_redirect_post_types', fn( $types ) => array_merge( $types, array( 'product' ) ) );
+
+		try {
+			$this->assertTrue( Redirects::tracksPostType( 'product' ) );
+			$this->assertFalse( Redirects::tracksPostType( 'wp_block' ) );
+		} finally {
+			$GLOBALS['__yolsa_test_filters'] = $filters;
+		}
+	}
 }

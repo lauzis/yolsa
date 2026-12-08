@@ -38,6 +38,10 @@ function apply_filters( $tag, $value, ...$args ) {
 	return $value;
 }
 
+function is_post_type_viewable( $post_type ) {
+	return in_array( $post_type, array( 'post', 'page', 'attachment', 'product' ), true );
+}
+
 function do_action( $tag, ...$args ) {
 	foreach ( $GLOBALS['__yolsa_test_filters'][ $tag ] ?? array() as list( $callback, $count ) ) {
 		$callback( ...array_slice( $args, 0, $count ) );
