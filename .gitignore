@@ -7,3 +7,6 @@
 
 
 .phpunit.result.cache
+
+# MCP server dependencies.
+/mcp/node_modules/

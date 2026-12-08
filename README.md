@@ -12,6 +12,8 @@
   - SEO audit shows if keywords are used in important parts of the site
   - Lists keywords and shows how often particular keyword is used and in which pages
 - Self-test page to verify core audit logic is working correctly
+- Redirects page, with redirects added automatically when a post's address changes, hit counts and clean-up of unused ones
+- REST API (`/wp-json/yolsa/v1`) and an MCP server (`mcp/`) so an AI agent can fill in SEO fields, audit pages and manage redirects; setup on the Help page
 
 # What it does
 - Scans content pages (pages/posts) and validates against SEO best practices
@@ -33,6 +35,19 @@
 setting the assistant by the instructions, but only kind of.
 
 # Change log
+
+## Version 1.19.0
+
+- **Redirects** (YoLSA → Redirects, `classes/Redirects.php`, `templates/redirects.php`). Old address → new address, 301 by default; 302, 307, 308 or 410 (gone) can be chosen. A path or a full address on this site is matched without case, trailing slash or query string, Latvian letters encoded or not; the visitor's query string is passed on to the target. Saving an old address that is already listed replaces it. The home page cannot be redirected.
+- **Added by themselves when an address changes** (`post_updated`). When a published post or page gets a new slug or parent, a 301 from the old address is added (marked "auto", linked to the post). A first publish or a save that keeps the address adds nothing. A renamed page's child pages get theirs too — WordPress's own old-slug redirect covers posts only, never pages or a page moved under another parent.
+- **No chains, no loops.** Redirects that pointed at the old address now point at the new one; a redirect away from the new address is removed (a post renamed back). A post published for the first time at a redirected address takes it back (`transition_post_status`).
+- **Created, hits and last hit** for every redirect. Logged-in editors and admins are redirected but not counted, since that is testing. **Delete unused** removes the never-followed ones older than a number of days (180 by default).
+- **The list can be filtered, searched and sorted**: All / Auto / By hand / Never used with counts, search over both addresses (a pasted `%C4%81` address is found too), filters for how it was added and for the type, 50–500 a page, and every column sortable (never-used rows last when sorting by last hit). Filters stay through paging, sorting and deleting. `Redirects::listArgs()` accepts only known values, so the query string never reaches the SQL as such.
+- Stored in a table of its own (`{prefix}yolsa_redirects`, created on the next admin page load, `yolsa_redirects_db`). Checked on `template_redirect` at priority 1, before WordPress's canonical and old-slug redirects: one indexed lookup by `source_hash`, cached in the object cache under a generation number bumped on every change. Sent with `X-Redirect-By: YoLSA`.
+- **REST API** under `/wp-json/yolsa/v1` (`classes/RestController.php`): status; posts with their SEO fields (`missing=description|title|both` finds the gaps), one post with keywords and its last audit, setting SEO title / meta description / Open Graph / robots, running an audit, asking the AI for a meta description (a suggestion only); and the redirects (list with the page's filters, add, delete, delete unused, resolve an address without counting a hit). Application Passwords; `edit_posts` to look, `edit_post` for a post, `edit_others_posts` for redirects. The older `seo-audit/v1` routes stay for the audit screen.
+- **MCP server** in `mcp/` (`server.js`, Node 18+), a thin layer over those routes, set up like Splecheh's: `YOLSA_CONFIG` or `YOLSA_URL` / `YOLSA_USERNAME` / `YOLSA_APP_PASSWORD`. Eleven tools: `yolsa_status`, `list_posts`, `get_post`, `update_post_seo`, `audit_post`, `generate_meta_description`, `list_redirects`, `resolve_redirect`, `add_redirect`, `delete_redirect`, `delete_unused_redirects`. **Download MCP server** (`classes/McpDownload.php`) packs it with a README and a config template for the site — never a password.
+- **Help page** (YoLSA → Help, last in the menu): the screens, how redirects behave, and the REST API and MCP server — how it works, which user and role (Editor), setup, the tools and the routes. Laid out like Splecheh's Help page.
+- Tests: `RedirectsTest` (addresses, child pages, the list's arguments). 15 green with each translation backend.
 
 ## Version 1.18.3
 

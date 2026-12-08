@@ -10,6 +10,8 @@ class Init
             // Priority 9: the parent menu must exist before Carbon Fields attaches
             // the settings subpage on `admin_menu` at the default priority 10.
             add_action('admin_menu', [$this, 'add_menu_links'], 9);
+            // After Carbon Fields' pages (Settings is added at 10), so Help is last.
+            add_action('admin_menu', [$this, 'add_help_link'], 99);
         }
         \SeoAudit\SeoMeta::registerFallbackMeta();
         \SeoAudit\SeoMeta::init();
@@ -178,6 +180,15 @@ class Init
 
         add_submenu_page(
             'yolsa-audit',
+            __('Redirects', 'yolsa'),
+            __('Redirects', 'yolsa'),
+            'manage_options',
+            'yolsa-redirects',
+            [$this, 'redirects']
+        );
+
+        add_submenu_page(
+            'yolsa-audit',
             'Self test',
             'Self test',
             'manage_options',
@@ -199,6 +210,28 @@ class Init
             );
         }
 
+    }
+
+    public function add_help_link(): void
+    {
+        add_submenu_page(
+            'yolsa-audit',
+            __('Help', 'yolsa'),
+            __('Help', 'yolsa'),
+            'manage_options',
+            'yolsa-help',
+            [$this, 'help']
+        );
+    }
+
+    /** Admin page callback: the Help page. */
+    public function help(): void
+    {
+        ?>
+        <div class="wrap">
+            <?php include(YOLSA_PLUGIN_DIR . "/templates/help.php"); ?>
+        </div>
+        <?php
     }
 
     public function keyword_audit(): void
@@ -243,6 +276,26 @@ class Init
         ?>
         <div class="wrap">
             <?php include(YOLSA_PLUGIN_DIR . "/templates/logs.php"); ?>
+        </div>
+        <?php
+    }
+
+    /** Admin page callback: the redirect list. */
+    public function redirects(): void
+    {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        $notice = \SeoAudit\Redirects::handleAdminPost();
+        $args   = \SeoAudit\Redirects::listArgs(wp_unslash($_GET));
+        $result = \SeoAudit\Redirects::query($args);
+        $counts = \SeoAudit\Redirects::counts();
+        $rows   = $result['rows'];
+        $total  = $result['total'];
+        ?>
+        <div class="wrap">
+            <?php include(YOLSA_PLUGIN_DIR . "/templates/redirects.php"); ?>
         </div>
         <?php
     }

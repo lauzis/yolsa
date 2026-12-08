@@ -1,0 +1,14 @@
+{
+  "name": "yolsa-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server for YoLSA: SEO fields, audits and redirects through the plugin's REST routes.",
+  "type": "module",
+  "bin": { "yolsa-mcp": "server.js" },
+  "scripts": { "start": "node server.js" },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}

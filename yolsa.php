@@ -3,7 +3,7 @@
  * Plugin Name: YoLSA - Your Local SEO Auditor
  * Plugin URI:
  * Description: Local SEO auditing tool with keyword tracking and AI-generated meta descriptions.
- * Version: 1.18.3
+ * Version: 1.19.0
  * Author:
  * Text Domain: yolsa
  * Requires at least: 6.0
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('YOLSA_VERSION', '1.18.3');
+define('YOLSA_VERSION', '1.19.0');
 define('YOLSA_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('YOLSA_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('YOLSA_UPLOAD_DIR', WP_CONTENT_DIR . '/uploads/yolsa');
@@ -80,6 +80,10 @@ add_action('plugins_loaded', function () {
     // priority, before that runs, so the filters deciding which sections exist
     // (the author one, whether sitemaps are on at all) would come too late.
     \SeoAudit\Sitemap::init();
+    // Its hooks fire on save_post and template_redirect, after init.
+    \SeoAudit\Redirects::init();
+    \SeoAudit\RestController::init();
+    \SeoAudit\McpDownload::init();
     add_filter(
         'plugin_action_links_' . plugin_basename(__FILE__),
         ['\SeoAudit\Init', 'add_settings_link_to_plugin_list']
@@ -88,6 +92,7 @@ add_action('plugins_loaded', function () {
 
 register_activation_hook(__FILE__, function () {
     wp_mkdir_p(YOLSA_UPLOAD_DIR);
+    \SeoAudit\Redirects::maybeInstall();
 });
 
 // The plugin's version in the admin footer, beside WordPress's own — the first
