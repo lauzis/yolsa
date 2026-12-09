@@ -36,6 +36,12 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.19.2
+
+- **The SEO analysis saves its results again** (#13). The report folder (`uploads/yolsa`) was created only when the plugin was activated; a site that got the plugin by deploy had none, every report write failed and every page stayed "not analysed yet". The folder is now created on the first write. Re-auditing no longer warns when there is no previous report, and the outgoing-link check no longer warns under cron or WP-CLI.
+- **No more 404s in the sitemap index on Polylang sites** (#14). Polylang listed one copy of each section per language (`/en/sitemap-posts-post-1.xml`, …), which have no route under a renamed sitemap. YoLSA's sections already hold every language, so the index now lists each section once, and the old language-prefixed addresses redirect (301) to it.
+- Tests: 20 (`SitemapTest` checks the language-prefixed addresses).
+
 ## Version 1.19.1
 
 - **Redirects add themselves for posts and pages only.** Other post types (products, custom types) no longer get automatic redirects when their address changes; add those by hand on the Redirects page, or extend the list with the `yolsa_redirect_post_types` filter. A new publish at a redirected address still takes it back, whatever the type.

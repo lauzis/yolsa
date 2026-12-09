@@ -269,8 +269,28 @@ class Helpers
     }
 
 
+    /**
+     * Makes sure the report folder exists before writing into it.
+     *
+     * It used to be created only on activation, so a site that got the plugin
+     * by deploy rather than by activating it had no folder: every report write
+     * failed, and every page stayed "not analysed yet".
+     */
+    static public function ensure_report_dir(): bool
+    {
+        foreach (array_unique([YOLSA_UPLOAD_DIR, YOLSA_REPORT_DIR]) as $dir) {
+            if (!is_dir($dir) && !wp_mkdir_p($dir)) {
+                Logs::error('audit', 'Could not create the report folder.', ['dir' => $dir]);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     static public function save_json($name, $data)
     {
+        self::ensure_report_dir();
         file_put_contents(YOLSA_UPLOAD_DIR . "/" . self::generate_file_name($name) . ".json", json_encode($data, JSON_PRETTY_PRINT));
     }
 
@@ -285,6 +305,7 @@ class Helpers
 
     static public function save_html_to_file($url, $html): void
     {
+        self::ensure_report_dir();
         file_put_contents(YOLSA_REPORT_DIR . "/" . self::generate_file_name($url) . ".html", $html);
     }
 
@@ -319,6 +340,7 @@ class Helpers
 
     static public function save_report($url, $report)
     {
+        self::ensure_report_dir();
         file_put_contents(YOLSA_REPORT_DIR . "/" . self::generate_file_name($url) . ".json", json_encode($report, JSON_PRETTY_PRINT));
     }
 
@@ -337,8 +359,13 @@ class Helpers
         $file_json = YOLSA_REPORT_DIR . "/" . self::generate_file_name($url) . ".json";
         $file_html_prev = YOLSA_REPORT_DIR . "/" . self::generate_file_name($url) . ".prev.html";
         $file_json_prev = YOLSA_REPORT_DIR . "/" . self::generate_file_name($url) . ".prev.json";
-        file_put_contents($file_html_prev, file_get_contents($file_html));
-        file_put_contents($file_json_prev, file_get_contents($file_json));
+        // Keep the previous report for comparison, when there is one.
+        if (file_exists($file_html)) {
+            copy($file_html, $file_html_prev);
+        }
+        if (file_exists($file_json)) {
+            copy($file_json, $file_json_prev);
+        }
 
         if (file_exists($file_html)) {
             unlink($file_html);
@@ -379,7 +406,10 @@ class Helpers
 
     static public function get_domains(): array
     {
-        return [$_SERVER['HTTP_HOST']];
+        // HTTP_HOST is missing under cron and WP-CLI.
+        $host = $_SERVER['HTTP_HOST'] ?? (string) wp_parse_url(home_url('/'), PHP_URL_HOST);
+
+        return [$host];
     }
 
     static public function is_outgoing_url($url): bool

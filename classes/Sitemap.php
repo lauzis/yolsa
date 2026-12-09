@@ -173,11 +173,25 @@ class Sitemap
      */
     public static function redirectOldNames(): void
     {
+        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+
+        // A language-prefixed sitemap, as Polylang used to list them: one
+        // sitemap holds every language now, so send it there.
+        if (!SeoMeta::isHandledElsewhere() && Language::is_multilingual()) {
+            $unprefixed = self::unprefixedSitemapPath($path, (array) Language::available(), self::indexName(), self::sectionPrefix());
+
+            if (null !== $unprefixed) {
+                $home = wp_parse_url(home_url('/'));
+                $target = self::isRenamed() ? self::renameUrl($unprefixed) : $unprefixed;
+                wp_safe_redirect($home['scheme'] . '://' . $home['host'] . (isset($home['port']) ? ':' . $home['port'] : '') . $target, 301);
+                exit;
+            }
+        }
+
         if (!self::isRenamed() || !get_query_var('sitemap')) {
             return;
         }
 
-        $path = (string) wp_parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
         $renamed = self::renameUrl($path);
 
         if ($renamed !== $path) {
@@ -666,7 +680,66 @@ class Sitemap
             return false;
         }
 
+        return self::unwrapLanguageProvider($provider);
+    }
+
+    /**
+     * Takes off Polylang's per-language wrapper.
+     *
+     * Polylang wraps every provider so the index lists one section per
+     * language: /en/wp-sitemap-posts-post-1.xml and so on. YoLSA's sections
+     * already hold every language, so those entries would only repeat them,
+     * and under a renamed index they have no rewrite rule at all — the index
+     * linked to four 404s per section.
+     *
+     * @param \WP_Sitemaps_Provider|false $provider
+     * @return \WP_Sitemaps_Provider|false
+     */
+    public static function unwrapLanguageProvider($provider)
+    {
+        if (!is_object($provider) || SeoMeta::isHandledElsewhere()) {
+            return $provider;
+        }
+
+        // Some wrappers wrap another wrapper.
+        while (is_object($provider) && 0 === strpos(get_class($provider), 'PLL_') && property_exists($provider, 'provider')) {
+            $inner = (fn() => $this->provider)->call($provider);
+
+            if (!$inner instanceof \WP_Sitemaps_Provider) {
+                break;
+            }
+
+            $provider = $inner;
+        }
+
         return $provider;
+    }
+
+    /**
+     * The address without its language prefix when the path is a sitemap
+     * under a language prefix (/en/sitemap-posts-post-1.xml), or null.
+     */
+    public static function unprefixedSitemapPath(string $path, array $languages, string $indexName, string $sectionPrefix): ?string
+    {
+        $languages = array_filter(array_map('strval', $languages));
+
+        if (!$languages) {
+            return null;
+        }
+
+        $langs = implode('|', array_map(fn($l) => preg_quote($l, '#'), $languages));
+        $names = implode('|', array_unique([
+            preg_quote(self::DEFAULT_INDEX, '#'),
+            'wp-sitemap-[a-z0-9_-]+\.xml',
+            preg_quote($indexName, '#'),
+            preg_quote($sectionPrefix, '#') . '-[a-z0-9_-]+\.xml',
+        ]));
+
+        if (preg_match('#^/(?:' . $langs . ')/(' . $names . ')$#i', $path, $m)) {
+            return '/' . $m[1];
+        }
+
+        return null;
     }
 
     /**
