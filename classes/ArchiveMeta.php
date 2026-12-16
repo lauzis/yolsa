@@ -161,14 +161,29 @@ class ArchiveMeta
     {
         global $wp_query;
 
+        $found = null;
+
         foreach ((array) ($wp_query->posts ?? []) as $post) {
             $image = $post instanceof \WP_Post ? SeoMeta::getOgImage($post->ID) : null;
 
             if ($image) {
-                return $image;
+                $found = $image;
+                break;
             }
         }
 
-        return null;
+        /**
+         * The picture for a listing, or null for none.
+         *
+         * The first post's is a guess: on a category it is whatever was
+         * published last. A site that keeps a picture per category can give
+         * that one instead (SeoMeta::imageFromAttachment() builds the array).
+         *
+         * @param array|null $found  The first post's picture, or null.
+         * @param mixed      $object The queried object (a WP_Term on a category or tag).
+         */
+        $image = apply_filters('yolsa_archive_image', $found, get_queried_object());
+
+        return is_array($image) && !empty($image['url']) ? $image : null;
     }
 }

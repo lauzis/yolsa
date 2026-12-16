@@ -37,6 +37,10 @@ setting the assistant by the instructions, but only kind of.
 
 # Change log
 
+## Version 1.21.0
+
+- **Filters for the social picture.** `yolsa_og_image` ($image, $postId) for a post or page, and `yolsa_archive_image` ($image, $queriedObject) for a listing, where the first post's featured image was the only answer. `SeoMeta::imageFromAttachment()` builds the array from an attachment id. Without a filter nothing changes.
+
 ## Version 1.20.0
 
 - **A Yoast Backup page**, under the YoLSA menu while Yoast is active. One button copies every Yoast per-post value — titles, descriptions, social titles, descriptions and images, canonical URL, robots settings, breadcrumb title, cornerstone flag, schema types — on every post and page into YoLSA's own `_yolsa_*` fields. When it finishes it shows, field by field, how many values were copied, skipped or empty.

@@ -360,9 +360,32 @@ class SeoMeta
      */
     public static function getOgImage(int $postId): ?array
     {
-        $attachmentId = (int) get_post_thumbnail_id($postId);
+        $image = self::imageFromAttachment((int) get_post_thumbnail_id($postId));
 
-        if (!$attachmentId) {
+        /**
+         * The picture for a post or page, or null for none.
+         *
+         * For the cases the featured image does not cover and the site knows
+         * the right answer: the translation of a front page that has no
+         * featured image of its own, for example.
+         *
+         * @param array|null $image  url, width, height, alt, type; or null.
+         * @param int        $postId
+         */
+        $image = apply_filters('yolsa_og_image', $image, $postId);
+
+        return is_array($image) && !empty($image['url']) ? $image : null;
+    }
+
+    /**
+     * The Open Graph picture for an attachment, or null when it has none.
+     *
+     * @param int $attachmentId
+     * @return array{url:string,width:int,height:int,alt:string,type:string}|null
+     */
+    public static function imageFromAttachment(int $attachmentId): ?array
+    {
+        if ($attachmentId < 1) {
             return null;
         }
 
